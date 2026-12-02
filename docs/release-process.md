@@ -20,6 +20,16 @@ Cloudflare Pagesの運用設定は、マージ前に対象プロジェクトの�
 6. **公開後検証**：デプロイが反映されたことを識別したうえで `npm run verify:production`（該当スクリプトを含む変更がマージ済みの場合）を実行し、DevToolsで架空データによるMask/Unmask・クリア・通信確認、直接URLアクセス、法務リンク、レスポンスCSPを検証する。
 7. **最終判定記録**：共通マスターの最終判定、未対応課題、例外、追加対応と公開後確認の結果を `docs/release-record-template.md` を複製した**リリース単位の証跡**へ記録する。記録ファイルには秘密情報や実際の機密入力データを入れない。
 
+## 依存関係の更新とリリース作業の自動化
+
+依存関係の更新PRは Dependabot（`.github/dependabot.yml`）、バージョン番号・CHANGELOG・タグ・GitHub Release は release-please（`.github/workflows/release-please.yml`、`release-please-config.json`、`.release-please-manifest.json`）で作成します。どちらも本書の「通常リリース」の判定・記録の手順を置き換えるものではありません。
+
+- **Dependabot**：毎週月曜 08:30（日本時間）に、マイナー・パッチの更新をまとめたPR（配信用 `deps:`、開発用 `chore(deps-dev):`、GitHub Actions `ci(deps):`）と、メジャー更新の個別PRを作成します。セキュリティ更新は設定画面の Dependabot security updates により随時作成されます。自動マージは使用しません。
+- **バージョンの上げ方**：`feat:` はマイナー、`fix:` と `deps:` はパッチを上げます。`chore:`、`ci:`、`docs:`、`test:`、`style:`、`build:`、`refactor:` だけではリリースPRは作成されません。tailwindcss は devDependencies ですが生成CSSとして配信されるため、tailwindcss を含む開発用の更新PRは、squash マージ時にタイトルを `deps:` に変更します。
+- **リリースPR**：main へのマージのたびに release-please が `chore: release vX.Y.Z` のPRを作成・更新します。マージすると package.json、package-lock.json、CHANGELOG.md が更新され、タグ `vX.Y.Z` と GitHub Release が作成されます。main へのマージで本番に自動配信されるため、依存関係の更新PRをマージした後は、本番のバージョン表記と配信物の対応がずれないよう、リリースPRも早めにマージします。
+- **OSSライセンスページ**：配信物に含まれるライブラリ（`scripts/copy-runtime-licenses.mjs` と同じ基準）または `licenses/` が前回のタグから変わった場合、リリースPRに「OSSライセンスページの追加が必要です」というコメントが付きます。その場合は、公式サイトに `/licenses/mask-unmask/vX.Y.Z/` を追加してからリリースPRをマージします。
+- **制約**：リリースPRは GITHUB_TOKEN で作成されるため、リリースPR上ではCIが起動しません。マージ後の main への push でCIが実行されます。
+
 ## 障害・公開停止・切り戻し
 
 - **判断トリガー**：機密情報が外部送信される疑い、復元データの破損、CSP欠落、重大法令表示の欠陥、主要動線停止など。重大な安全性問題はGate Aの公開停止条件として扱う。
