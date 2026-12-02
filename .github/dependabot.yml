@@ -1,0 +1,66 @@
+# Dependabot version updates for Mask & Unmask.
+#
+# - Runs every Monday 08:30 JST, shortly before the weekly npm audit (09:10 JST).
+# - Minor and patch updates are grouped; major updates arrive as individual PRs.
+# - Commit prefixes decide whether release-please cuts a release:
+#     deps:             shipped runtime libraries (react, react-dom) -> patch release
+#     chore(deps-dev):  build/test tooling                           -> no release
+#     ci(deps):         GitHub Actions                               -> no release
+#   tailwindcss is a devDependency but its generated CSS is shipped. When a
+#   dev group PR changes tailwindcss, retitle it to `deps: ...` before the
+#   squash merge so that a release (and an OSS license page) follows.
+# - Security updates are enabled in repository settings and are not limited
+#   by the schedule, open-pull-requests-limit or cooldown below.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:30"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "deps"
+      prefix-development: "chore(deps-dev)"
+    labels:
+      - dependencies
+    groups:
+      runtime-minor-patch:
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      dev-minor-patch:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Keep Node.js type definitions aligned with Node.js 24 (.nvmrc).
+      - dependency-name: "@types/node"
+        update-types:
+          - "version-update:semver-major"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:30"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: "ci(deps)"
+    labels:
+      - dependencies
+    groups:
+      actions-minor-patch:
+        update-types:
+          - minor
+          - patch

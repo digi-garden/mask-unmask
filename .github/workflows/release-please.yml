@@ -1,0 +1,69 @@
+name: Release Please
+
+# On every push to main, release-please opens or updates the release PR
+# ("chore: release vX.Y.Z"). Merging that PR updates package.json,
+# package-lock.json and CHANGELOG.md, then creates the vX.Y.Z tag and the
+# GitHub Release. Uses only the built-in GITHUB_TOKEN (no secrets).
+#
+# Note: PRs created with GITHUB_TOKEN do not trigger other workflows, so CI
+# does not run on the release PR itself. CI runs on the push to main after
+# the merge, as for every other PR.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Create or update release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v5.0.0
+        with:
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  oss-license-check:
+    name: Check shipped OSS changes for the release PR
+    needs: release-please
+    if: needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout repository (with tags)
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Comment on the release PR when shipped libraries changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-oss-changes.mjs
