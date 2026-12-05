@@ -1,0 +1,9 @@
+{
+  "$comment": "CircleNote の公開中ツール一覧（全ツールで同じ内容）。フッターの「他のツール」はここから作る。新しいツールを公開したら末尾に1件足す。",
+  "tools": [
+    { "id": "mask-unmask", "label": "Mask & Unmask", "path": "/mask-unmask/" },
+    { "id": "context-packer", "label": "Context-Packer", "path": "/context-packer/" },
+    { "id": "vram-calculator", "label": "VRAM Calculator", "path": "/vram-calculator/" },
+    { "id": "snap-redact", "label": "Snap-Redact", "path": "/snap-redact/" }
+  ]
+}

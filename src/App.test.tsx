@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import App from './App';
+import { CIRCLENOTE_TOOLS } from './config/circleNoteTools';
 import * as usePersistedStateHook from './hooks/usePersistedState';
 
 describe('App Integration', () => {
@@ -202,5 +203,14 @@ describe('App Integration', () => {
     expect(bodyText).not.toContain('完全匿名化');
     expect(bodyText).not.toContain('全種類の個人情報を自動検出');
     expect(bodyText).not.toContain('絶対に安全');
+  });
+  it('フッターの「他のツール」に、circlenote-tools.json の自分以外の公開中ツールがすべて並ぶこと', () => {
+    render(<App />);
+    const nav = screen.getByRole('navigation', { name: 'CircleNoteの他のツール' });
+    const links = within(nav).getAllByRole('link');
+    const expected = CIRCLENOTE_TOOLS.filter((tool) => tool.id !== 'mask-unmask');
+    expect(links.map((a) => a.textContent)).toEqual(expected.map((tool) => tool.label));
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(expected.map((tool) => tool.path));
+    expect(within(nav).getByRole('link', { name: 'Snap-Redact' })).toHaveAttribute('href', '/snap-redact/');
   });
 });
