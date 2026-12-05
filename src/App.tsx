@@ -6,6 +6,7 @@ import { UnmaskTab } from './components/UnmaskTab';
 import { CommonActions } from './components/CommonActions';
 import { MappingItem, syncMappings } from './utils/maskEngine';
 import { SafetyPrivacy } from './components/SafetyPrivacy';
+import { otherCircleNoteTools } from './config/circleNoteTools';
 import {
   APP_BASE_PATH,
   APP_HOME_PATH,
@@ -372,8 +373,9 @@ export default function App() {
       <footer className="border-t border-cn-border bg-cn-bg py-6 text-center text-sm text-cn-text-muted">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 sm:px-6">
           <nav aria-label="CircleNoteの他のツール" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-            <a href="/context-packer/" className="cn-shell-link rounded text-cn-link underline underline-offset-2 hover:text-cn-accent-hover">Context-Packer</a>
-            <a href="/vram-calculator/" className="cn-shell-link rounded text-cn-link underline underline-offset-2 hover:text-cn-accent-hover">VRAM Calculator</a>
+            {otherCircleNoteTools('mask-unmask').map((tool) => (
+              <a key={tool.id} href={tool.path} className="cn-shell-link rounded text-cn-link underline underline-offset-2 hover:text-cn-accent-hover">{tool.label}</a>
+            ))}
           </nav>
           <nav aria-label="利用規約・プライバシー等" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
             <a
