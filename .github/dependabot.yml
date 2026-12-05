@@ -6,6 +6,10 @@
 #     deps:             shipped runtime libraries (react, react-dom) -> patch release
 #     chore(deps-dev):  build/test tooling                           -> no release
 #     ci(deps):         GitHub Actions                               -> no release
+#     @digi-garden/circlenote-tools (the CircleNote tool list for the footer)
+#                     arrives alone as `deps: ...` -> patch release. It is
+#                     excluded from the cooldown so that a tool published on
+#                     Sunday reaches the footer on Monday (release guideline 5.1).
 #   tailwindcss is a devDependency but its generated CSS is shipped. When a
 #   dev group PR changes tailwindcss, retitle it to `deps: ...` before the
 #   squash merge so that a release (and an OSS license page) follows.
@@ -23,12 +27,18 @@ updates:
     open-pull-requests-limit: 5
     cooldown:
       default-days: 3
+      exclude:
+        - "@digi-garden/circlenote-tools"
     commit-message:
       prefix: "deps"
       prefix-development: "chore(deps-dev)"
     labels:
       - dependencies
     groups:
+      # Must stay first: a dependency joins the first group it matches.
+      circlenote-tools:
+        patterns:
+          - "@digi-garden/circlenote-tools"
       runtime-minor-patch:
         dependency-type: production
         update-types:
