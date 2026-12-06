@@ -29,7 +29,7 @@
     "test:production-vram": "playwright test --config playwright.production-vram.config.ts"
   },
   "dependencies": {
-    "@digi-garden/circlenote-tools": "github:digi-garden/circlenote-tools#v1.0.0",
+    "@digi-garden/circlenote-tools": "github:digi-garden/circlenote-tools#v1.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
