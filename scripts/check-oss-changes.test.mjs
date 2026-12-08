@@ -6,6 +6,7 @@ import {
   renderComment,
   shippedPackages,
   versionFromTitle,
+  VERSION_UPDATE_EXEMPT,
 } from './check-oss-changes.mjs';
 
 function lock(packages) {
@@ -95,5 +96,48 @@ describe('renderComment', () => {
       nextVersion: '1.0.2',
     });
     expect(body).toContain('追加は不要です');
+  });
+});
+
+describe('VERSION_UPDATE_EXEMPT (@digi-garden/circlenote-tools)', () => {
+  const withTools = (version) =>
+    lock({ ...base.packages, 'node_modules/@digi-garden/circlenote-tools': { version, license: 'MIT' } });
+
+  it('lists the package as exempt', () => {
+    expect(VERSION_UPDATE_EXEMPT).toContain('@digi-garden/circlenote-tools');
+  });
+
+  it('does not require a new page when only its version changes', () => {
+    const diff = diffShippedPackages(withTools('1.0.1'), withTools('1.0.2'));
+    expect(hasPackageChanges(diff)).toBe(false);
+    expect(diff.changed).toEqual([]);
+    expect(diff.exemptChanged).toEqual([{ name: '@digi-garden/circlenote-tools', from: '1.0.1', to: '1.0.2' }]);
+    const body = renderComment({ diff, licenseFilesChanged: false, baseTag: 'vBASE', nextVersion: '9.9.9' });
+    expect(body).toContain('追加は不要です');
+    expect(body).toContain('- `@digi-garden/circlenote-tools` 1.0.1 → 1.0.2');
+  });
+
+  it('still requires a new page when the package is added or removed', () => {
+    const added = diffShippedPackages(base, withTools('1.0.1'));
+    expect(hasPackageChanges(added)).toBe(true);
+    expect(added.added).toEqual([{ name: '@digi-garden/circlenote-tools', version: '1.0.1' }]);
+    const removed = diffShippedPackages(withTools('1.0.1'), base);
+    expect(hasPackageChanges(removed)).toBe(true);
+    expect(removed.removed).toEqual([{ name: '@digi-garden/circlenote-tools', version: '1.0.1' }]);
+  });
+
+  it('requires a page for other libraries and mentions the exempt update alongside', () => {
+    const head = lock({
+      ...base.packages,
+      'node_modules/react': { version: '19.4.0' },
+      'node_modules/@digi-garden/circlenote-tools': { version: '1.0.2', license: 'MIT' },
+    });
+    const diff = diffShippedPackages(withTools('1.0.1'), head);
+    expect(hasPackageChanges(diff)).toBe(true);
+    const body = renderComment({ diff, licenseFilesChanged: false, baseTag: 'vBASE', nextVersion: '9.9.9' });
+    expect(body).toContain('追加が必要です');
+    expect(body).toContain('| `react` | 19.3.1 | 19.4.0 |');
+    expect(body).not.toContain('| `@digi-garden/circlenote-tools`');
+    expect(body).toContain('- `@digi-garden/circlenote-tools` 1.0.1 → 1.0.2');
   });
 });

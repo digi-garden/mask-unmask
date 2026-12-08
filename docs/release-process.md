@@ -27,7 +27,7 @@ Cloudflare Pagesの運用設定は、マージ前に対象プロジェクトの�
 - **Dependabot**：毎週月曜 08:30（日本時間）に、マイナー・パッチの更新をまとめたPR（配信用 `deps:`、開発用 `chore(deps-dev):`、GitHub Actions `ci(deps):`）と、メジャー更新の個別PRを作成します。セキュリティ更新は設定画面の Dependabot security updates により随時作成されます。自動マージは使用しません。
 - **バージョンの上げ方**：`feat:` はマイナー、`fix:` と `deps:` はパッチを上げます。`chore:`、`ci:`、`docs:`、`test:`、`style:`、`build:`、`refactor:` だけではリリースPRは作成されません。tailwindcss は devDependencies ですが生成CSSとして配信されるため、tailwindcss を含む開発用の更新PRは、squash マージ時にタイトルを `deps:` に変更します。
 - **リリースPR**：main へのマージのたびに release-please が `chore: release vX.Y.Z` のPRを作成・更新します。マージすると package.json、package-lock.json、CHANGELOG.md が更新され、タグ `vX.Y.Z` と GitHub Release が作成されます。main へのマージで本番に自動配信されるため、依存関係の更新PRをマージした後は、本番のバージョン表記と配信物の対応がずれないよう、リリースPRも早めにマージします。
-- **OSSライセンスページ**：配信物に含まれるライブラリ（`scripts/copy-runtime-licenses.mjs` と同じ基準）または `licenses/` が前回のタグから変わった場合、リリースPRに「OSSライセンスページの追加が必要です」というコメントが付きます。その場合は、公式サイトに `/licenses/mask-unmask/vX.Y.Z/` を追加してからリリースPRをマージします。
+- **OSSライセンスページ**：配信物に含まれるライブラリ（`scripts/copy-runtime-licenses.mjs` と同じ基準）または `licenses/` が前回のタグから変わった場合、リリースPRに「OSSライセンスページの追加が必要です」というコメントが付きます。その場合は、公式サイトに `/licenses/mask-unmask/vX.Y.Z/` を追加してからリリースPRをマージします。ただし、自前のデータのパッケージ `@digi-garden/circlenote-tools`（CircleNote のツール一覧）は、版が変わっただけではページの追加を求めません（コメントに参考として載ります）。加わったときと外れたときは、ほかのライブラリと同じく追加が必要です。
 - **制約**：リリースPRは GITHUB_TOKEN で作成されるため、リリースPR上ではCIが起動しません。マージ後の main への push でCIが実行されます。
 
 ## 障害・公開停止・切り戻し

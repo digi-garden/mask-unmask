@@ -9,6 +9,10 @@
  *   - tailwindcss and lightningcss (their code survives into the generated CSS)
  *   - license files bundled from this repository (licenses/)
  *
+ * Version-only updates of VERSION_UPDATE_EXEMPT packages (our own data package
+ * @digi-garden/circlenote-tools) are listed for information but do not require
+ * a new page; adding or removing them still does.
+ *
  * When something changed, the official site needs a new version-specific
  * OSS license page (digi-garden.com/licenses/mask-unmask/vX.Y.Z/).
  *
@@ -21,6 +25,13 @@ import { pathToFileURL } from 'node:url';
 
 export const BUILD_TIME_SHIPPED = ['tailwindcss', 'lightningcss'];
 export const COMMENT_MARKER = '<!-- oss-license-check -->';
+/**
+ * Packages whose version-only updates do not require a new OSS license page.
+ * @digi-garden/circlenote-tools is digi-garden's own MIT data package (the
+ * CircleNote tool list) and is updated every time a tool is published.
+ * Adding or removing it still requires a page.
+ */
+export const VERSION_UPDATE_EXEMPT = ['@digi-garden/circlenote-tools'];
 const LICENSE_PAGE_BASE = 'https://digi-garden.com/licenses/mask-unmask';
 
 /**
@@ -49,18 +60,31 @@ export function diffShippedPackages(baseLock, headLock) {
   const added = [];
   const removed = [];
   const changed = [];
+  const exemptChanged = [];
   for (const [name, version] of head) {
     if (!base.has(name)) added.push({ name, version });
-    else if (base.get(name) !== version) changed.push({ name, from: base.get(name), to: version });
+    else if (base.get(name) !== version) {
+      const change = { name, from: base.get(name), to: version };
+      if (VERSION_UPDATE_EXEMPT.includes(name)) exemptChanged.push(change);
+      else changed.push(change);
+    }
   }
   for (const [name, version] of base) {
     if (!head.has(name)) removed.push({ name, version });
   }
   const byName = (a, b) => a.name.localeCompare(b.name);
-  return { added: added.sort(byName), removed: removed.sort(byName), changed: changed.sort(byName) };
+  return {
+    added: added.sort(byName),
+    removed: removed.sort(byName),
+    changed: changed.sort(byName),
+    exemptChanged: exemptChanged.sort(byName),
+  };
 }
 
-/** @param {{added: any[], removed: any[], changed: any[]}} diff */
+/**
+ * Whether a new license page is needed (exemptChanged is not counted).
+ * @param {{added: any[], removed: any[], changed: any[]}} diff
+ */
 export function hasPackageChanges(diff) {
   return diff.added.length + diff.removed.length + diff.changed.length > 0;
 }
@@ -81,12 +105,20 @@ export function renderComment({ diff, licenseFilesChanged, baseTag, nextVersion 
   const lines = [COMMENT_MARKER];
   const changed = hasPackageChanges(diff) || licenseFilesChanged;
   const versionLabel = nextVersion ? `v${nextVersion}` : '次のバージョン';
+  const exemptLines = (diff.exemptChanged ?? []).length > 0
+    ? [
+        '',
+        '次のライブラリは版だけが変わっています。自前のデータのパッケージのため、これだけではページの追加は不要です：',
+        ...diff.exemptChanged.map(({ name, from, to }) => `- \`${name}\` ${from} → ${to}`),
+      ]
+    : [];
 
   if (!changed) {
     lines.push(
       '### OSSライセンスページ：追加は不要です',
       '',
       `${baseTag} から、配信物に含まれるライブラリとライセンスファイルは変わっていません。`,
+      ...exemptLines,
     );
     return lines.join('\n') + '\n';
   }
@@ -113,6 +145,9 @@ export function renderComment({ diff, licenseFilesChanged, baseTag, nextVersion 
   }
   if (licenseFilesChanged) {
     lines.push('- リポジトリ内の `licenses/` が変わっています（同梱フォントなどのライセンス）。', '');
+  }
+  if (exemptLines.length > 0) {
+    lines.push(...exemptLines.slice(1), '');
   }
   lines.push(
     '判定基準は `scripts/copy-runtime-licenses.mjs` と同じです（devDependencies 以外の全パッケージと、tailwindcss・lightningcss）。',
