@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  comparisonBase,
   COMMENT_MARKER,
   diffShippedPackages,
   hasPackageChanges,
@@ -139,5 +140,27 @@ describe('VERSION_UPDATE_EXEMPT (@digi-garden/circlenote-tools)', () => {
     expect(body).toContain('| `react` | 19.3.1 | 19.4.0 |');
     expect(body).not.toContain('| `@digi-garden/circlenote-tools`');
     expect(body).toContain('- `@digi-garden/circlenote-tools` 1.0.1 → 1.0.2');
+  });
+});
+
+describe('release comparison baseline', () => {
+  const root = '5b50f2353f7c0f7ac9f6c66a06778561b379a26f';
+  function runner(values = {}) {
+    const answers = { tag: '', 'rev-parse': 'false', 'rev-list': root,
+      show: '{".":"1.0.2"}', ...values };
+    return (cmd) => {
+      if (!(cmd in answers)) throw new Error('unexpected git command');
+      return answers[cmd];
+    };
+  }
+  it('uses the verified initial snapshot before the first tag', () => {
+    expect(comparisonBase(runner())).toBe(root);
+  });
+  it('uses the latest reachable release once tagged', () => {
+    expect(comparisonBase(runner({ tag: 'v1.0.3', describe: 'v1.0.3' }))).toBe('v1.0.3');
+  });
+  it.each([{ 'rev-parse': 'true' }, { 'rev-list': 'other' },
+    { show: '{".":"1.0.3"}' }, { tag: 'v9.0.0' }])('rejects unsafe history %j', (state) => {
+    expect(() => comparisonBase(runner(state))).toThrow();
   });
 });
