@@ -1,0 +1,120 @@
+# 設計：docs/release-process.md「依存関係の更新とリリース作業の自動化」（CircleNote の雛形 digi-garden/circlenote-template と同じ形）
+# main への push のたびに、release-please がリリース用 PR（chore: release vX.Y.Z）を作成・更新する。
+# マージすると package.json・package-lock.json・CHANGELOG.md が更新され、タグ vX.Y.Z と
+# GitHub Release が作られる。
+#
+# トークンは、リポジトリの変数 RELEASE_APP_CLIENT_ID があるかどうかで選ぶ（片方のジョブだけが動く）：
+# - ある（公開リポジトリで、ルールセットで CI を必須にする場合）
+#     リリース用の GitHub App の短い期限のトークンで動かす。GITHUB_TOKEN で作った PR は CI が
+#     人の承認待ちになり、必須チェックが付かないため。Secret RELEASE_APP_PRIVATE_KEY がないときは、
+#     標準のトークンに切り替えずにエラーで止める（気づかないまま承認待ちに戻らないように）
+# - ない（非公開リポジトリ、または CI を必須にしない場合）
+#     GITHUB_TOKEN で動かす。Settings → Actions → General の
+#     「Allow GitHub Actions to create and approve pull requests」をオンにしておく
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please-app:
+    name: Create or update release PR (GitHub App)
+    if: vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # 書き込みは App のトークンで行うため、GITHUB_TOKEN は読み取りだけにする
+    permissions:
+      contents: read
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      # if: に Secret は直接書けないため、登録されているかだけを環境変数で受け取って確かめる
+      - name: Check that the App private key is registered
+        env:
+          HAS_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+        run: |
+          if [ "$HAS_PRIVATE_KEY" != "true" ]; then
+            echo "::error::変数 RELEASE_APP_CLIENT_ID はありますが、Secret RELEASE_APP_PRIVATE_KEY が登録されていません。App の画面で新しい秘密鍵を作り、Secret に登録してください（docs/release-process.md）。App を使わない場合は、変数 RELEASE_APP_CLIENT_ID を削除してください。"
+            exit 1
+          fi
+
+      # 対象はこのリポジトリだけ（repositories を省くと、実行中のリポジトリだけになる）
+      - name: Create a GitHub App token (this repository only)
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  release-please-standard:
+    name: Create or update release PR (GITHUB_TOKEN)
+    if: vars.RELEASE_APP_CLIENT_ID == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # release-please がブランチ・PR・ラベル・タグ・Release を作るのに必要な権限
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ github.token }}
+          target-branch: main
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  oss-license-check:
+    name: Check shipped OSS changes for the release PR
+    needs: [release-please-app, release-please-standard]
+    # どちらか一方が成功し、リリースを作ったのではない（リリース用 PR を作成・更新した）ときだけ動く
+    if: >-
+      !cancelled() &&
+      (needs.release-please-app.result == 'success' || needs.release-please-standard.result == 'success') &&
+      needs.release-please-app.outputs.release_created != 'true' &&
+      needs.release-please-standard.outputs.release_created != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out (with tags)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Comment on the release PR when shipped libraries changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-oss-changes.mjs
