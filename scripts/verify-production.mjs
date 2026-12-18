@@ -59,7 +59,8 @@ await check('application HTTPS and response security headers', async () => {
 
 await check('canonical /mask-unmask redirect', async () => {
   const { response } = await get('/mask-unmask', { redirect: 'manual' });
-  assert.equal(response.status, 301, 'Expected permanent redirect');
+  const expectedStatus = base === 'https://circle-note.com' ? 308 : 301;
+  assert.equal(response.status, expectedStatus, 'Expected permanent redirect');
   const location = response.headers.get('location');
   assert.ok(location, 'Missing Location header');
   assert.equal(new URL(location, base).href, `${base}/mask-unmask/`);
