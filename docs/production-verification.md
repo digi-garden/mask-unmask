@@ -21,7 +21,7 @@ Node.js 20以上の`fetch`を使用。外部パッケージの追加は不要。
 1. `/mask-unmask/` のHTTPS/HTTP 2xx、HTML、製品タイトル。
 2. 本番レスポンスのCSPに`connect-src 'none'`、`object-src 'none'`、`frame-ancestors 'none'`が含まれること。
 3. 本番レスポンスに`X-Content-Type-Options: nosniff`と`Referrer-Policy: no-referrer`があること。
-4. `/mask-unmask`から`/mask-unmask/`への301。
+4. `/mask-unmask`から`/mask-unmask/`への転送。公開Worker（circle-note.com）は308、Pages単体は301。転送先も検証する。
 5. `/mask-unmask/safety-and-privacy`への直接GETが成功すること。
 6. `https://digi-garden.com/terms/`と`https://digi-garden.com/privacy/`がHTTPSでHTMLとして取得できること。
 
