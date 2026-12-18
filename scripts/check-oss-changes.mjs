@@ -167,6 +167,22 @@ function appendStepSummary(markdown) {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown + '\n');
 }
 
+// The rebuilt history starts with a verified v1.0.2 snapshot, without old tags.
+const initialSnapshot = '5b50f2353f7c0f7ac9f6c66a06778561b379a26f';
+
+export function comparisonBase(run = git) {
+  const tags = run('tag', '--list', 'v[0-9]*');
+  if (tags) {
+    return run('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD');
+  }
+  if (run('rev-parse', '--is-shallow-repository') !== 'false' ||
+      run('rev-list', '--max-parents=0', 'HEAD') !== initialSnapshot ||
+      JSON.parse(run('show', 'HEAD:.release-please-manifest.json'))['.'] !== '1.0.2') {
+    throw new Error('No verified release baseline. Check history, tags and manifest.');
+  }
+  return initialSnapshot;
+}
+
 function runCli() {
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo) throw new Error('GITHUB_REPOSITORY is not set');
@@ -182,7 +198,7 @@ function runCli() {
   }
   const pr = prs[0];
 
-  const baseTag = git('describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*', 'HEAD');
+  const baseTag = comparisonBase();
   const baseLock = JSON.parse(git('show', `${baseTag}:package-lock.json`));
   const headLock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
   const diff = diffShippedPackages(baseLock, headLock);
