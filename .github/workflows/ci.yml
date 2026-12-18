@@ -68,13 +68,19 @@ jobs:
       - name: Scan built distribution for credential signatures
         run: npm run scan:dist:secrets
 
-      - name: Preserve inspected release distribution
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: mask-unmask-dist-${{ github.event.pull_request.head.sha || github.sha }}
-          path: dist/
-          if-no-files-found: error
-          retention-days: 14
+      - name: Record distribution SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/mask-unmask/index.html
+          test -s dist-standalone/mask-unmask/index.html
+          {
+            echo '### Distribution SHA-256'
+            echo "Checked out commit: $(git rev-parse HEAD)"
+            echo '~~~text'
+            find dist dist-standalone -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
     name: e2e
@@ -98,19 +104,22 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
+        id: playwright
         run: npm run test:e2e
         env:
           CI: "true"
 
-      - name: Preserve CircleNote 1280px layout screenshots
-        if: always()
+      - name: Preserve diagnostics on E2E failure
+        if: failure() && steps.playwright.outcome == 'failure'
         continue-on-error: true
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: circlenote-layout-mask-unmask-${{ github.sha }}
-          path: test-results/circlenote-layout/*.png
+          name: mask-unmask-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/circlenote-layout/*.png
+            test-results/**/trace.zip
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 3
 
   secrets:
     name: secrets

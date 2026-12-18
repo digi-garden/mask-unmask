@@ -6,6 +6,26 @@
 
 本プロダクトは公開Web版であり、README記載の公開URLは `https://circle-note.com/mask-unmask/` です。現在のホスティングはCloudflare Pages（プロジェクト `mask-unmask`、GitHub `main` をProductionへ自動配信）と確認済みです。過去成功Productionの動作とロールバック操作メニューの表示は確認していますが、**実際の本番ロールバックおよび公開停止・遮断の権限と実効性は未検証**です。直前正常版のID・画面設定・適用権限を運用担当が必ず再確認し、未確認のまま公開操作・ロールバック操作を実施しないでください。詳細は `docs/incident-recovery-cloudflare-pages.md` に記録します。
 
+## CIの証跡と配布物の保管
+
+通常のPRとmain更新では、検証済みの通常版とStandalone版の全ファイルのSHA-256をCIのJob Summaryに記録します。PRでは一時的なマージコミットを検証する場合があります。公開時は確定したmainのSHAと、そのSHAで成功した実行のURLを記録してください。通常CIでは配布物をアップロードしません。
+
+Playwrightのテストが失敗した場合だけ、生成済みの1280pxレイアウト画像と再試行時のトレースを3日間保存します。画像は失敗箇所を示すとは限りません。テストには架空の入力だけを使います。資料が未生成の場合や保存に失敗した場合も、E2Eの失敗判定は維持します。
+
+公開前に運用担当が確定したmainのクリーンな作業コピーで、CIと同じNode.jsを使い、次を順に実行します（LinuxまたはWSL）。
+
+~~~bash
+set -euo pipefail
+npm ci
+npm run build:standalone
+npm run audit:distribution
+npm run scan:dist:secrets
+find dist dist-standalone -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+sha256sum -c SHA256SUMS
+~~~
+
+Job Summaryの一覧とファイル名・件数・ハッシュを照合し、不一致や欠落があれば公開を止めて原因を確認します。両出力ディレクトリとSHA256SUMS、対応SHA、CIのURLをリポジトリ外のアクセス制限された保管先にまとめ、別媒体のコピーでも同じ階層から sha256sum -c SHA256SUMS を実行します。保管と照合が完了してから公開を判断し、公開後に配信先ごとのデプロイIDを追記します。
+
 ## 通常リリース（実行順）
 
 Cloudflare Pagesの運用設定は、マージ前に対象プロジェクトの管理画面で再確認します。リポジトリで定義する既存本番向けビルドは `npm run build`、出力は `dist/` です。独立検証用の構成は `npm run build:standalone` と `dist-standalone/` を使用します。Productionブランチと自動配信、ビルドコマンドと出力先、Node.jsバージョン、Preview対象ブランチを画面で照合します。`Deployments` の現行ProductionのコミットSHA・デプロイID・URLと、切り戻し候補の成功済みProductionのSHA・IDをリリース記録に残します。Previewは本番の切り戻し先に指定できません。
