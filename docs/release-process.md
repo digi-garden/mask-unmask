@@ -57,7 +57,7 @@ Cloudflare Pagesの運用設定は、マージ前に対象プロジェクトの�
 
     | 作った日 | 指紋 |
     | :--- | :--- |
-    | 2026-12-17 | `SHA256:brI+y9bwIDEbFaF97777WuO0BBEx/uNiJQkBib1WbPE=` |
+    | 2026-12-22 | `SHA256:qFsJPn28bFu2W96cTObrWlXbzBudEh++rtnvwaaRVoA=` |
 - **CI**：`.github/workflows/ci.yml` のジョブ `ci`（型チェック・単体テスト・ビルド）と `secrets`（gitleaks で全履歴の秘密情報を検査）を、ルールセットで必須にします。`e2e` は必須にしません。テスト用のダミーの値を gitleaks が検出したときは、本物でないことを確かめてから、理由を添えて `.gitleaksignore` に登録します。
 
 ## 障害・公開停止・切り戻し
