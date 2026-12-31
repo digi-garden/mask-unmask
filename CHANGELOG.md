@@ -2,6 +2,13 @@
 
 このファイルは v1.0.2 以降、release-please が自動で更新します。
 
+## [1.0.3](https://github.com/digi-garden/mask-unmask/compare/v1.0.2...v1.0.3) (2026-12-31)
+
+
+### 依存関係の更新
+
+* bump @digi-garden/circlenote-tools ([#11](https://github.com/digi-garden/mask-unmask/issues/11)) ([71dc693](https://github.com/digi-garden/mask-unmask/commit/71dc693ebad45f68579e43b587f9ed1ce3f34761))
+
 ## 1.0.2 (2026-12-06)
 
 
